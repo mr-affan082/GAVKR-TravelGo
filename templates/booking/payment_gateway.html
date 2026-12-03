@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Payment Gateway | TRAVELGO{% endblock %}
+
+{% block content %}
+<div class="container my-5 max-w-700">
+  
+  <div class="card border rounded-3 shadow-lg overflow-hidden">
+    <div class="bg-primary text-white p-4">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <span class="badge bg-white text-primary fw-bold mb-2">SECURE PAYMENT</span>
+          <h4 class="fw-bold mb-0">Booking #{{ booking.booking_reference }}</h4>
+        </div>
+        <div class="text-end">
+          <div class="small opacity-75">Amount Due</div>
+          <div class="fs-2 fw-extrabold">₹{{ booking.total_amount }}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Booking Summary Mini-strip -->
+    <div class="bg-light p-3 border-bottom d-flex justify-content-between align-items-center flex-wrap gap-2 text-muted small">
+      <div>
+        <strong class="text-dark">{{ booking.transport.service_name }}</strong> ({{ booking.transport.service_number }})
+        • {{ booking.transport.route.origin.name }} to {{ booking.transport.route.destination.name }}
+      </div>
+      <div>
+        <i class="fa-regular fa-calendar me-1"></i> {{ booking.journey_date|date:"D, d M Y" }}
+        • {{ booking.total_passengers }} Passenger{{ booking.total_passengers|pluralize }}
+      </div>
+    </div>
+
+    <div class="p-4">
+      <form action="{% url 'booking:payment_gateway' booking.booking_reference %}" method="POST" id="paymentForm">
+        {% csrf_token %}
+
+        <h5 class="fw-bold mb-3">Select Payment Method</h5>
+
+        <!-- Payment Method Accordion / Tabs -->
+        <div class="d-flex flex-column gap-3 mb-4">
+          
+          <!-- UPI Option -->
+          <label class="p-3 border rounded-3 d-flex align-items-center justify-content-between cursor-pointer bg-light">
+            <div class="d-flex align-items-center gap-3">
+              <input type="radio" name="payment_method" value="UPI" checked class="form-check-input mt-0">
+              <div>
+                <div class="fw-bold"><i class="fa-solid fa-qrcode text-primary me-2"></i> UPI (Instant)</div>
+                <div class="text-muted small">Google Pay, PhonePe, Paytm, BHIM</div>
+              </div>
+            </div>
+            <span class="badge bg-success-subtle text-success">Recommended</span>
+          </label>
+
+          <!-- Card Option -->
+          <label class="p-3 border rounded-3 d-flex align-items-center justify-content-between cursor-pointer">
+            <div class="d-flex align-items-center gap-3">
+              <input type="radio" name="payment_method" value="CARD" class="form-check-input mt-0">
+              <div>
+                <div class="fw-bold"><i class="fa-regular fa-credit-card text-primary me-2"></i> Credit / Debit Card</div>
+                <div class="text-muted small">Visa, MasterCard, RuPay</div>
+              </div>
+            </div>
+          </label>
+
+          <!-- Net Banking Option -->
+          <label class="p-3 border rounded-3 d-flex align-items-center justify-content-between cursor-pointer">
+            <div class="d-flex align-items-center gap-3">
+              <input type="radio" name="payment_method" value="NETBANKING" class="form-check-input mt-0">
+              <div>
+                <div class="fw-bold"><i class="fa-solid fa-building-columns text-primary me-2"></i> Net Banking</div>
+                <div class="text-muted small">SBI, HDFC, ICICI, Indian Bank, Canara</div>
+              </div>
+            </div>
+          </label>
+
+        </div>
+
+        <div class="p-3 bg-light rounded-3 border mb-4 text-center">
+          <div class="small text-muted mb-1">Simulated Gateway Confirmation</div>
+          <div class="fw-semibold small text-success">
+            <i class="fa-solid fa-circle-check me-1"></i> Demo transactions will instantly authorize and generate official ticket.
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg w-100 fw-bold rounded-pill shadow py-3" id="btnPayNow">
+          <i class="fa-solid fa-lock me-2"></i> Confirm & Pay ₹{{ booking.total_amount }}
+        </button>
+      </form>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

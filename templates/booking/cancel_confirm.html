@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Cancel Booking #{{ booking.booking_reference }} | TRAVELGO{% endblock %}
+
+{% block content %}
+<div class="container my-5 max-w-600">
+  
+  <div class="card border rounded-3 shadow-sm p-4">
+    <div class="text-center mb-4">
+      <div class="p-3 bg-danger-subtle text-danger rounded-circle d-inline-block mb-2">
+        <i class="fa-solid fa-triangle-exclamation fs-2"></i>
+      </div>
+      <h4 class="fw-bold">Cancel Travel Reservation?</h4>
+      <p class="text-muted small">Are you sure you want to cancel booking <strong>#{{ booking.booking_reference }}</strong>?</p>
+    </div>
+
+    <!-- Booking Details Box -->
+    <div class="p-3 bg-light rounded-3 border mb-4 text-secondary small">
+      <div class="d-flex justify-content-between mb-1">
+        <span>Service:</span>
+        <strong class="text-dark">{{ booking.transport.service_name }} ({{ booking.transport.service_number }})</strong>
+      </div>
+      <div class="d-flex justify-content-between mb-1">
+        <span>Route:</span>
+        <strong class="text-dark">{{ booking.transport.route.origin.name }} to {{ booking.transport.route.destination.name }}</strong>
+      </div>
+      <div class="d-flex justify-content-between mb-1">
+        <span>Journey Date:</span>
+        <strong class="text-dark">{{ booking.journey_date|date:"D, d M Y" }}</strong>
+      </div>
+      <div class="d-flex justify-content-between mb-1">
+        <span>Passengers:</span>
+        <strong class="text-dark">{{ booking.total_passengers }}</strong>
+      </div>
+      <div class="d-flex justify-content-between">
+        <span>Refundable Amount:</span>
+        <strong class="text-success fs-6">₹{{ booking.total_amount }}</strong>
+      </div>
+    </div>
+
+    <form action="{% url 'booking:cancel_booking' booking.booking_reference %}" method="POST">
+      {% csrf_token %}
+
+      <div class="mb-3">
+        <label for="cancelReason" class="form-label small fw-bold text-muted">Reason for Cancellation (Optional)</label>
+        <select name="reason" id="cancelReason" class="form-select">
+          <option value="Change in travel plans">Change in travel plans</option>
+          <option value="Booked another service">Booked another service</option>
+          <option value="Personal emergency">Personal emergency</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+
+      <div class="alert alert-warning small border-0 mb-4">
+        <i class="fa-solid fa-circle-info me-1"></i>
+        Once cancelled, your assigned seat(s) will be immediately released back to the general availability pool.
+      </div>
+
+      <div class="d-flex gap-2">
+        <a href="{% url 'booking:ticket' booking.booking_reference %}" class="btn btn-outline-secondary rounded-pill w-50 py-2 fw-semibold">
+          Keep Booking
+        </a>
+        <button type="submit" class="btn btn-danger rounded-pill w-50 py-2 fw-bold" id="btnConfirmCancel">
+          Confirm Cancellation
+        </button>
+      </div>
+    </form>
+  </div>
+
+</div>
+{% endblock %}

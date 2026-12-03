@@ -1,0 +1,6 @@
+{
+  "name": "TRAVELGO",
+  "description": "Tamil Nadu train & bus travel booking portal featuring interactive seat selection, realistic multi-operator schedules, dynamic fare calculation, and instant digital tickets.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

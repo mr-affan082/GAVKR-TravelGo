@@ -1,0 +1,140 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}My Bookings | TRAVELGO{% endblock %}
+
+{% block content %}
+<div class="container my-4">
+  
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+      <h3 class="fw-bold mb-1">My Travel Bookings</h3>
+      <p class="text-muted small mb-0">View digital tickets, download receipts, or manage reservations.</p>
+    </div>
+
+    <!-- PNR Quick Lookup Form -->
+    <form action="{% url 'booking:my_bookings' %}" method="GET" class="d-flex gap-2">
+      <input type="text" name="pnr" class="form-control form-control-sm rounded-pill px-3" placeholder="Enter PNR Reference..." value="{{ query_pnr }}">
+      <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3 fw-bold">Search</button>
+    </form>
+  </div>
+
+  <!-- Status Filter Tabs -->
+  <div class="d-flex gap-2 mb-4 border-bottom pb-2">
+    <a href="{% url 'booking:my_bookings' %}?status=ALL{% if query_pnr %}&pnr={{ query_pnr }}{% endif %}"
+       class="btn btn-sm {% if filter_status == 'ALL' or not filter_status %}btn-primary{% else %}btn-light border{% endif %} rounded-pill px-3 fw-semibold">
+      All Bookings
+    </a>
+    <a href="{% url 'booking:my_bookings' %}?status=CONFIRMED{% if query_pnr %}&pnr={{ query_pnr }}{% endif %}"
+       class="btn btn-sm {% if filter_status == 'CONFIRMED' %}btn-primary{% else %}btn-light border{% endif %} rounded-pill px-3 fw-semibold">
+      Confirmed / Active
+    </a>
+    <a href="{% url 'booking:my_bookings' %}?status=CANCELLED{% if query_pnr %}&pnr={{ query_pnr }}{% endif %}"
+       class="btn btn-sm {% if filter_status == 'CANCELLED' %}btn-primary{% else %}btn-light border{% endif %} rounded-pill px-3 fw-semibold">
+      Cancelled
+    </a>
+  </div>
+
+  {% if bookings %}
+    <div class="d-flex flex-column gap-3">
+      {% for b in bookings %}
+        <div class="card border rounded-3 shadow-sm p-4" id="bookingCard-{{ b.booking_reference }}">
+          <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+            
+            <!-- Left: Info -->
+            <div>
+              <div class="d-flex align-items-center gap-2 mb-2 flex-wrap">
+                <span class="badge bg-light text-primary border border-primary fs-6 font-monospace">
+                  PNR: {{ b.booking_reference }}
+                </span>
+                
+                {% if b.status == 'CONFIRMED' %}
+                  <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-1">
+                    <i class="fa-solid fa-circle-check me-1"></i> Confirmed
+                  </span>
+                {% elif b.status == 'CANCELLED' %}
+                  <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-3 py-1">
+                    <i class="fa-solid fa-ban me-1"></i> Cancelled
+                  </span>
+                {% else %}
+                  <span class="badge bg-secondary-subtle text-secondary px-3 py-1">{{ b.get_status_display }}</span>
+                {% endif %}
+
+                {% if b.transport.transport_type == 'BUS' %}
+                  <span class="badge bg-success-subtle text-success border border-success-subtle"><i class="fa-solid fa-bus me-1"></i> Bus</span>
+                {% else %}
+                  <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle"><i class="fa-solid fa-train me-1"></i> Train</span>
+                {% endif %}
+              </div>
+
+              <h5 class="fw-bold mb-1 text-dark">
+                {{ b.transport.route.origin.name }}
+                <i class="fa-solid fa-arrow-right text-primary mx-1 fs-6"></i>
+                {{ b.transport.route.destination.name }}
+              </h5>
+
+              <div class="text-muted small">
+                <strong>{{ b.transport.service_name }}</strong> ({{ b.transport.service_number }}) • {{ b.transport.operator }}
+              </div>
+
+              <div class="d-flex align-items-center gap-3 text-secondary small mt-2 flex-wrap">
+                <div><i class="fa-regular fa-calendar text-primary me-1"></i> {{ b.journey_date|date:"D, d M Y" }}</div>
+                <div><i class="fa-regular fa-clock text-primary me-1"></i> {{ b.schedule.departure_time|time:"H:i" }}</div>
+                <div><i class="fa-solid fa-users text-primary me-1"></i> {{ b.total_passengers }} Passenger{{ b.total_passengers|pluralize }}</div>
+                <div>
+                  <i class="fa-solid fa-chair text-primary me-1"></i>
+                  Seats: 
+                  {% for p in b.passengers.all %}
+                    <span class="badge bg-light text-dark border font-monospace">{{ p.seat.seat_number }}</span>
+                  {% empty %}
+                    <span class="badge bg-light text-muted border">General</span>
+                  {% endfor %}
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: Fare & Action Buttons -->
+            <div class="text-md-end border-start-md ps-md-4">
+              <div class="fs-4 fw-extrabold text-primary mb-2">₹{{ b.total_amount }}</div>
+              
+              <div class="d-flex flex-column gap-2">
+                <a href="{% url 'booking:ticket' b.booking_reference %}" class="btn btn-primary btn-sm rounded-pill px-4 fw-bold">
+                  <i class="fa-solid fa-ticket me-1"></i> View Ticket
+                </a>
+                
+                {% if b.status == 'CONFIRMED' %}
+                  <a href="{% url 'booking:cancel_booking' b.booking_reference %}" class="btn btn-outline-danger btn-sm rounded-pill px-3">
+                    Cancel Booking
+                  </a>
+                {% endif %}
+              </div>
+            </div>
+
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="bg-white border rounded-3 p-5 text-center shadow-sm">
+      <div class="p-4 bg-light rounded-circle d-inline-block mb-3 text-muted">
+        <i class="fa-solid fa-ticket fs-1"></i>
+      </div>
+      <h5 class="fw-bold mb-2">No Bookings Found</h5>
+      <p class="text-muted small max-w-500 mx-auto mb-4">
+        {% if user.is_authenticated %}
+          You haven't made any travel bookings yet. Search bus and train schedules to book your next trip.
+        {% else %}
+          Please log in to see your booking history or enter your PNR in the search box above.
+        {% endif %}
+      </p>
+      <div class="d-flex justify-content-center gap-2">
+        <a href="{% url 'core:home' %}" class="btn btn-primary rounded-pill px-4 fw-semibold">Book a Trip Now</a>
+        {% if not user.is_authenticated %}
+          <a href="{% url 'accounts:login' %}" class="btn btn-outline-secondary rounded-pill px-4 fw-semibold">Login</a>
+        {% endif %}
+      </div>
+    </div>
+  {% endif %}
+
+</div>
+{% endblock %}

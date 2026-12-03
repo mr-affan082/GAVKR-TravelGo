@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}My Profile | TRAVELGO{% endblock %}
+
+{% block content %}
+<div class="container my-5 max-w-700">
+  
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h3 class="fw-bold mb-1">Traveler Profile</h3>
+      <p class="text-muted small mb-0">Manage personal details and travel preferences</p>
+    </div>
+    <a href="{% url 'booking:my_bookings' %}" class="btn btn-outline-primary rounded-pill px-4 fw-semibold">
+      <i class="fa-solid fa-receipt me-1"></i> My Bookings
+    </a>
+  </div>
+
+  <div class="row g-4">
+    
+    <!-- Profile Card & Stats -->
+    <div class="col-md-4">
+      <div class="card border rounded-3 shadow-sm p-4 text-center">
+        <div class="p-3 bg-primary-subtle text-primary rounded-circle d-inline-block mx-auto mb-3" style="width: 70px; height: 70px;">
+          <i class="fa-solid fa-user fs-2"></i>
+        </div>
+        <h5 class="fw-bold mb-1">{{ user.get_full_name|default:user.username }}</h5>
+        <div class="text-muted small mb-3">{{ user.email }}</div>
+        
+        <div class="p-3 bg-light rounded-3 border text-start">
+          <div class="d-flex justify-content-between small mb-2">
+            <span class="text-muted">Total Bookings:</span>
+            <span class="fw-bold text-dark">{{ total_bookings }}</span>
+          </div>
+          <div class="d-flex justify-content-between small">
+            <span class="text-muted">Confirmed Trips:</span>
+            <span class="fw-bold text-success">{{ active_trips }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Edit Profile Form -->
+    <div class="col-md-8">
+      <div class="card border rounded-3 shadow-sm p-4">
+        <h5 class="fw-bold mb-3 border-bottom pb-2">Account Details</h5>
+
+        <form method="POST" action="{% url 'accounts:profile' %}">
+          {% csrf_token %}
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label for="id_first_name" class="form-label small fw-bold text-muted">First Name</label>
+              {{ form.first_name }}
+            </div>
+            <div class="col-md-6">
+              <label for="id_last_name" class="form-label small fw-bold text-muted">Last Name</label>
+              {{ form.last_name }}
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label for="id_email" class="form-label small fw-bold text-muted">Email Address (Read-only)</label>
+            {{ form.email }}
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label for="id_phone_number" class="form-label small fw-bold text-muted">Phone Number</label>
+              {{ form.phone_number }}
+            </div>
+            <div class="col-md-6">
+              <label for="id_city" class="form-label small fw-bold text-muted">Home City</label>
+              {{ form.city }}
+            </div>
+          </div>
+
+          <div class="mb-4">
+            <label for="id_preferred_transport" class="form-label small fw-bold text-muted">Preferred Mode of Travel</label>
+            {{ form.preferred_transport }}
+          </div>
+
+          <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm">
+            Save Profile Changes
+          </button>
+        </form>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+{% endblock %}

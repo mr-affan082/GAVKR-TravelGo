@@ -1,0 +1,320 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}TRAVELGO - Travel anywhere across Tamil Nadu | Bus & Train Booking{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section">
+  <div class="container">
+    <div class="row align-items-center py-4">
+      <div class="col-lg-8">
+        <div class="badge bg-white text-primary fw-bold px-3 py-2 rounded-pill mb-3">
+          <i class="fa-solid fa-bolt me-1 text-warning"></i> Instant Confirmations across 32 Tamil Nadu Hubs
+        </div>
+        <h1 class="display-5 fw-extrabold mb-3">Travel anywhere across Tamil Nadu</h1>
+        <p class="hero-subtitle mb-0">
+          Book state express buses and superfast trains with interactive seat selection, transparent fares, and instant digital tickets.
+        </p>
+      </div>
+      <div class="col-lg-4 d-none d-lg-flex justify-content-end">
+        <div class="text-white text-end opacity-75">
+          <div class="fs-4 fw-bold">160+ Services Daily</div>
+          <div class="small">TNSTC • SETC • Southern Railway</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Search Card Container -->
+<div class="container search-card-wrapper mb-5">
+  <div class="search-card">
+    <form action="{% url 'core:results' %}" method="GET" id="mainSearchForm">
+      
+      <!-- Transport Type Tabs -->
+      <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+        <ul class="nav transport-toggle-nav p-1 bg-light rounded-pill border" id="transportTypeNav" role="tablist">
+          <li class="nav-item">
+            <label class="nav-link active cursor-pointer mb-0" id="tabAll">
+              <input type="radio" name="transport_type" value="ALL" class="d-none" checked onchange="document.querySelectorAll('.transport-toggle-nav .nav-link').forEach(l=>l.classList.remove('active')); this.closest('label').classList.add('active');">
+              <i class="fa-solid fa-globe me-1"></i> All Services
+            </label>
+          </li>
+          <li class="nav-item">
+            <label class="nav-link cursor-pointer mb-0" id="tabBus">
+              <input type="radio" name="transport_type" value="BUS" class="d-none" onchange="document.querySelectorAll('.transport-toggle-nav .nav-link').forEach(l=>l.classList.remove('active')); this.closest('label').classList.add('active');">
+              <i class="fa-solid fa-bus-simple me-1 text-success"></i> Buses
+            </label>
+          </li>
+          <li class="nav-item">
+            <label class="nav-link cursor-pointer mb-0" id="tabTrain">
+              <input type="radio" name="transport_type" value="TRAIN" class="d-none" onchange="document.querySelectorAll('.transport-toggle-nav .nav-link').forEach(l=>l.classList.remove('active')); this.closest('label').classList.add('active');">
+              <i class="fa-solid fa-train me-1 text-warning"></i> Trains
+            </label>
+          </li>
+        </ul>
+
+        <div class="d-flex align-items-center gap-2 small text-muted">
+          <i class="fa-regular fa-clock text-primary"></i>
+          <span>Live seat reservation engine</span>
+        </div>
+      </div>
+
+      <!-- Main Search Inputs Row -->
+      <div class="row g-3 align-items-center">
+        <!-- Origin (From) -->
+        <div class="col-lg-3 col-md-6">
+          <div class="search-field-group position-relative">
+            <label for="originSelect"><i class="fa-solid fa-location-dot text-primary me-1"></i> FROM</label>
+            <select name="origin" id="originSelect" class="form-select fw-bold" required>
+              <option value="" disabled>Select Departure City</option>
+              {% for loc in locations %}
+                <option value="{{ loc.name }}" {% if loc.name == 'Madurai' %}selected{% endif %}>
+                  {{ loc.name }} ({{ loc.code }})
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <!-- City Swap Button (for desktop & tablet) -->
+        <div class="col-auto d-none d-lg-flex justify-content-center p-0">
+          <button type="button" class="btn-swap-cities" id="btnSwapCities" title="Swap Cities" aria-label="Swap Origin and Destination">
+            <i class="fa-solid fa-right-left"></i>
+          </button>
+        </div>
+
+        <!-- Destination (To) -->
+        <div class="col-lg-3 col-md-6">
+          <div class="search-field-group">
+            <label for="destSelect"><i class="fa-solid fa-location-crosshairs text-danger me-1"></i> TO</label>
+            <select name="destination" id="destSelect" class="form-select fw-bold" required>
+              <option value="" disabled>Select Arrival City</option>
+              {% for loc in locations %}
+                <option value="{{ loc.name }}" {% if loc.name == 'Chennai' %}selected{% endif %}>
+                  {{ loc.name }} ({{ loc.code }})
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <!-- Journey Date Picker -->
+        <div class="col-lg-2 col-md-6">
+          <div class="search-field-group">
+            <label for="journeyDateInput"><i class="fa-regular fa-calendar-days text-primary me-1"></i> DATE</label>
+            <input type="date" name="date" id="journeyDateInput" class="form-control journey-date-input" value="{{ default_date_str }}" min="{{ today_str }}" required>
+          </div>
+        </div>
+
+        <!-- Passengers Dropdown Selector -->
+        <div class="col-lg-3 col-md-6">
+          <div class="dropdown">
+            <div class="search-field-group cursor-pointer" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" id="passengerDropdownBtn">
+              <label><i class="fa-solid fa-user-group text-primary me-1"></i> PASSENGERS</label>
+              <div class="fw-bold text-truncate" id="passengerSummaryText">1 Adult</div>
+            </div>
+
+            <!-- Dropdown Menu for Breakdown: Adults, Teens, Children -->
+            <div class="dropdown-menu passenger-counter-card shadow-lg" aria-labelledby="passengerDropdownBtn">
+              <h6 class="fw-bold mb-3 border-bottom pb-2">Select Passengers</h6>
+              
+              <!-- Adults -->
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                  <div class="fw-bold small">Adults</div>
+                  <div class="text-muted" style="font-size: 0.75rem;">Age 18+ (Full Fare)</div>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                  <button type="button" class="counter-btn btn-minus" data-target="inputAdults" aria-label="Decrease Adults">-</button>
+                  <input type="number" name="adults" id="inputAdults" value="1" min="1" max="8" class="form-control text-center p-0 fw-bold border-0" style="width: 32px;" readonly>
+                  <button type="button" class="counter-btn btn-plus" data-target="inputAdults" aria-label="Increase Adults">+</button>
+                </div>
+              </div>
+
+              <!-- Teenagers -->
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                  <div class="fw-bold small">Teenagers</div>
+                  <div class="text-muted" style="font-size: 0.75rem;">Age 12–17 (15% Off)</div>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                  <button type="button" class="counter-btn btn-minus" data-target="inputTeens" aria-label="Decrease Teenagers">-</button>
+                  <input type="number" name="teens" id="inputTeens" value="0" min="0" max="6" class="form-control text-center p-0 fw-bold border-0" style="width: 32px;" readonly>
+                  <button type="button" class="counter-btn btn-plus" data-target="inputTeens" aria-label="Increase Teenagers">+</button>
+                </div>
+              </div>
+
+              <!-- Children -->
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                  <div class="fw-bold small">Children</div>
+                  <div class="text-muted" style="font-size: 0.75rem;">Age 2–11 (40% Off)</div>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                  <button type="button" class="counter-btn btn-minus" data-target="inputChildren" aria-label="Decrease Children">-</button>
+                  <input type="number" name="children" id="inputChildren" value="0" min="0" max="4" class="form-control text-center p-0 fw-bold border-0" style="width: 32px;" readonly>
+                  <button type="button" class="counter-btn btn-plus" data-target="inputChildren" aria-label="Increase Children">+</button>
+                </div>
+              </div>
+
+              <div class="pt-2 border-top text-end">
+                <button type="button" class="btn btn-sm btn-primary px-3 rounded-pill" onclick="bootstrap.Dropdown.getInstance(document.getElementById('passengerDropdownBtn')).hide();">Done</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Date Pills & Search Submit Button -->
+      <div class="d-flex justify-content-between align-items-center mt-4 flex-wrap gap-3">
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <span class="small text-muted fw-semibold me-1">Quick Dates:</span>
+          <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 quick-date-btn" data-offset="0" data-input="journeyDateInput">Today</button>
+          <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 quick-date-btn" data-offset="1" data-input="journeyDateInput">Tomorrow</button>
+          <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 quick-date-btn" data-offset="5" data-input="journeyDateInput">This Weekend</button>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg rounded-pill px-5 fw-bold shadow-sm d-flex align-items-center gap-2" id="btnSearchServices">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <span>SEARCH TRIPS</span>
+        </button>
+      </div>
+
+    </form>
+  </div>
+</div>
+
+<!-- Popular Tamil Nadu Corridors Section -->
+<section class="container mb-5">
+  <div class="d-flex justify-content-between align-items-end mb-4">
+    <div>
+      <h3 class="fw-bold mb-1">Popular Tamil Nadu Routes</h3>
+      <p class="text-muted small mb-0">High-frequency bus and train corridors with round-the-clock departures.</p>
+    </div>
+    <span class="text-primary small fw-bold d-none d-md-inline">32 Connected Stations</span>
+  </div>
+
+  <div class="row g-3">
+    {% for route in popular_routes %}
+      <div class="col-md-6 col-lg-4">
+        <a href="{% url 'core:results' %}?origin={{ route.from }}&destination={{ route.to }}&date={{ default_date_str }}" class="route-chip-card">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <div class="fw-bold fs-5 text-dark">
+              {{ route.from }} <i class="fa-solid fa-arrow-right text-primary mx-1 fs-6"></i> {{ route.to }}
+            </div>
+            <span class="badge bg-light text-secondary border">{{ route.dist }}</span>
+          </div>
+
+          <div class="d-flex justify-content-between align-items-center text-muted small mt-3 pt-2 border-top">
+            <div>
+              <span class="text-success fw-bold"><i class="fa-solid fa-bus me-1"></i>Bus from ₹{{ route.bus_fare }}</span>
+              <span class="mx-1">•</span>
+              <span class="text-warning-emphasis fw-bold"><i class="fa-solid fa-train me-1"></i>Train from ₹{{ route.train_fare }}</span>
+            </div>
+            <span class="badge bg-primary-subtle text-primary rounded-pill">Book <i class="fa-solid fa-angle-right ms-1"></i></span>
+          </div>
+        </a>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- Trust & Features Banner -->
+<section class="bg-white py-5 border-top border-bottom mb-5">
+  <div class="container">
+    <div class="row g-4 text-center text-md-start">
+      <div class="col-md-3">
+        <div class="d-flex flex-column flex-md-row gap-3 align-items-center">
+          <div class="p-3 bg-primary-subtle text-primary rounded-circle fs-4">
+            <i class="fa-solid fa-chair"></i>
+          </div>
+          <div>
+            <h6 class="fw-bold mb-1">Live Interactive Seats</h6>
+            <p class="text-muted small mb-0">Pick exact window, aisle, or sleeper berths before paying.</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="d-flex flex-column flex-md-row gap-3 align-items-center">
+          <div class="p-3 bg-success-subtle text-success rounded-circle fs-4">
+            <i class="fa-solid fa-ticket"></i>
+          </div>
+          <div>
+            <h6 class="fw-bold mb-1">Instant Digital M-Ticket</h6>
+            <p class="text-muted small mb-0">Direct verified QR & barcode tickets ready on your phone.</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="d-flex flex-column flex-md-row gap-3 align-items-center">
+          <div class="p-3 bg-warning-subtle text-warning-emphasis rounded-circle fs-4">
+            <i class="fa-solid fa-shield-check"></i>
+          </div>
+          <div>
+            <h6 class="fw-bold mb-1">Zero Hidden Charges</h6>
+            <p class="text-muted small mb-0">Transparent passenger fare with clear category breakdowns.</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="d-flex flex-column flex-md-row gap-3 align-items-center">
+          <div class="p-3 bg-info-subtle text-info-emphasis rounded-circle fs-4">
+            <i class="fa-solid fa-clock-rotate-left"></i>
+          </div>
+          <div>
+            <h6 class="fw-bold mb-1">Instant Cancellation</h6>
+            <p class="text-muted small mb-0">One-click ticket cancellation with immediate seat release.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Operators Showcase -->
+<section class="container mb-5">
+  <div class="text-center mb-4">
+    <h4 class="fw-bold mb-1">Verified Fleet Operators</h4>
+    <p class="text-muted small">Partnering with State Transport Corporations and Southern Railway.</p>
+  </div>
+  <div class="row g-3 justify-content-center text-center">
+    <div class="col-6 col-sm-4 col-md-2">
+      <div class="p-3 border rounded-3 bg-white h-100 d-flex flex-column align-items-center justify-content-center">
+        <i class="fa-solid fa-bus text-success fs-3 mb-2"></i>
+        <div class="fw-bold small">TNSTC</div>
+        <div class="text-muted" style="font-size: 0.7rem;">State Transport</div>
+      </div>
+    </div>
+    <div class="col-6 col-sm-4 col-md-2">
+      <div class="p-3 border rounded-3 bg-white h-100 d-flex flex-column align-items-center justify-content-center">
+        <i class="fa-solid fa-train text-warning fs-3 mb-2"></i>
+        <div class="fw-bold small">Southern Railway</div>
+        <div class="text-muted" style="font-size: 0.7rem;">Indian Railways</div>
+      </div>
+    </div>
+    <div class="col-6 col-sm-4 col-md-2">
+      <div class="p-3 border rounded-3 bg-white h-100 d-flex flex-column align-items-center justify-content-center">
+        <i class="fa-solid fa-bus text-primary fs-3 mb-2"></i>
+        <div class="fw-bold small">SETC</div>
+        <div class="text-muted" style="font-size: 0.7rem;">Express Transport</div>
+      </div>
+    </div>
+    <div class="col-6 col-sm-4 col-md-2">
+      <div class="p-3 border rounded-3 bg-white h-100 d-flex flex-column align-items-center justify-content-center">
+        <i class="fa-solid fa-van-shuttle text-info fs-3 mb-2"></i>
+        <div class="fw-bold small">KPN Travels</div>
+        <div class="text-muted" style="font-size: 0.7rem;">Multi-Axle AC</div>
+      </div>
+    </div>
+    <div class="col-6 col-sm-4 col-md-2">
+      <div class="p-3 border rounded-3 bg-white h-100 d-flex flex-column align-items-center justify-content-center">
+        <i class="fa-solid fa-bus-simple text-danger fs-3 mb-2"></i>
+        <div class="fw-bold small">Parveen Travels</div>
+        <div class="text-muted" style="font-size: 0.7rem;">Luxury Liners</div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

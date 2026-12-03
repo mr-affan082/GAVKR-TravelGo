@@ -1,0 +1,381 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}
+  {% if origin_loc and dest_loc %}
+    {{ origin_loc.name }} to {{ dest_loc.name }} Travel Services | TRAVELGO
+  {% else %}
+    Search Travel Services | TRAVELGO
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+<!-- Search Header Bar -->
+<div class="bg-white border-bottom py-3 shadow-sm">
+  <div class="container">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+      <div>
+        {% if origin_loc and dest_loc %}
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <h4 class="fw-bold mb-0 text-dark">
+              {{ origin_loc.name }}
+              <i class="fa-solid fa-arrow-right text-primary mx-1 fs-5"></i>
+              {{ dest_loc.name }}
+            </h4>
+            <span class="badge bg-light text-secondary border fs-6">
+              <i class="fa-regular fa-calendar me-1"></i> {{ journey_date|date:"D, d M Y" }}
+            </span>
+            <span class="badge bg-primary-subtle text-primary border border-primary-subtle fs-6">
+              <i class="fa-solid fa-users me-1"></i> {{ total_passengers }} Passenger{{ total_passengers|pluralize }}
+            </span>
+          </div>
+          <div class="small text-muted mt-1">
+            Showing verified Tamil Nadu state express & railway schedules
+          </div>
+        {% else %}
+          <h4 class="fw-bold mb-0">Search Travel Services</h4>
+        {% endif %}
+      </div>
+
+      <!-- Modify Search Trigger -->
+      <button class="btn btn-outline-primary rounded-pill px-4 fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#modifySearchCollapse" aria-expanded="false" aria-controls="modifySearchCollapse">
+        <i class="fa-solid fa-sliders me-1"></i> Modify Search
+      </button>
+    </div>
+
+    <!-- Collapsible Search Modifier -->
+    <div class="collapse mt-3 pt-3 border-top" id="modifySearchCollapse">
+      <form action="{% url 'core:results' %}" method="GET" class="row g-2 align-items-end">
+        <div class="col-md-3">
+          <label class="form-label small fw-bold text-muted mb-1">Origin</label>
+          <select name="origin" class="form-select form-select-sm fw-bold">
+            {% for loc in locations %}
+              <option value="{{ loc.name }}" {% if origin_loc and origin_loc.id == loc.id %}selected{% endif %}>
+                {{ loc.name }} ({{ loc.code }})
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small fw-bold text-muted mb-1">Destination</label>
+          <select name="destination" class="form-select form-select-sm fw-bold">
+            {% for loc in locations %}
+              <option value="{{ loc.name }}" {% if dest_loc and dest_loc.id == loc.id %}selected{% endif %}>
+                {{ loc.name }} ({{ loc.code }})
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small fw-bold text-muted mb-1">Date</label>
+          <input type="date" name="date" class="form-control form-control-sm journey-date-input" value="{{ journey_date_str }}" required>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small fw-bold text-muted mb-1">Adults</label>
+          <input type="number" name="adults" class="form-control form-control-sm" value="{{ adults }}" min="1" max="8">
+        </div>
+        <div class="col-md-2">
+          <button type="submit" class="btn btn-sm btn-primary w-100 fw-bold py-2">Update Results</button>
+        </div>
+        <!-- Preserve teen & child params -->
+        <input type="hidden" name="teens" value="{{ teens }}">
+        <input type="hidden" name="children" value="{{ children }}">
+        <input type="hidden" name="transport_type" value="{{ transport_type }}">
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Main Results & Filter Container -->
+<div class="container my-4">
+  <div class="row g-4">
+    
+    <!-- Left Filter Sidebar -->
+    <aside class="col-lg-3">
+      <div class="bg-white border rounded-3 p-3 shadow-sm sticky-top" style="top: 80px; z-index: 5;">
+        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+          <h6 class="fw-bold mb-0"><i class="fa-solid fa-filter me-1 text-primary"></i> Filters</h6>
+          <a href="{% url 'core:results' %}?origin={{ origin_loc.name }}&destination={{ dest_loc.name }}&date={{ journey_date_str }}&adults={{ adults }}&teens={{ teens }}&children={{ children }}" class="small text-muted text-decoration-none">Reset All</a>
+        </div>
+
+        <form action="{% url 'core:results' %}" method="GET" id="filterForm">
+          <!-- Preserve core search params -->
+          <input type="hidden" name="origin" value="{{ origin_loc.name }}">
+          <input type="hidden" name="destination" value="{{ dest_loc.name }}">
+          <input type="hidden" name="date" value="{{ journey_date_str }}">
+          <input type="hidden" name="adults" value="{{ adults }}">
+          <input type="hidden" name="teens" value="{{ teens }}">
+          <input type="hidden" name="children" value="{{ children }}">
+          <input type="hidden" name="sort" value="{{ current_sort }}">
+
+          <!-- Transport Mode -->
+          <div class="mb-4">
+            <label class="fw-bold small text-muted text-uppercase mb-2 d-block">Transport Mode</label>
+            <div class="d-flex flex-column gap-2">
+              <label class="d-flex justify-content-between align-items-center cursor-pointer">
+                <span>
+                  <input type="radio" name="transport_type" value="ALL" {% if transport_type == 'ALL' %}checked{% endif %} onchange="this.form.submit()">
+                  <span class="ms-1">All Modes</span>
+                </span>
+                <span class="badge bg-light text-muted">{{ total_results_count }}</span>
+              </label>
+
+              <label class="d-flex justify-content-between align-items-center cursor-pointer">
+                <span>
+                  <input type="radio" name="transport_type" value="BUS" {% if transport_type == 'BUS' %}checked{% endif %} onchange="this.form.submit()">
+                  <span class="ms-1"><i class="fa-solid fa-bus text-success me-1"></i> Buses Only</span>
+                </span>
+                <span class="badge bg-light text-muted">{{ bus_count }}</span>
+              </label>
+
+              <label class="d-flex justify-content-between align-items-center cursor-pointer">
+                <span>
+                  <input type="radio" name="transport_type" value="TRAIN" {% if transport_type == 'TRAIN' %}checked{% endif %} onchange="this.form.submit()">
+                  <span class="ms-1"><i class="fa-solid fa-train text-warning me-1"></i> Trains Only</span>
+                </span>
+                <span class="badge bg-light text-muted">{{ train_count }}</span>
+              </label>
+            </div>
+          </div>
+
+          <hr class="my-3 text-muted opacity-25">
+
+          <!-- Departure Time Slots -->
+          <div class="mb-4">
+            <label class="fw-bold small text-muted text-uppercase mb-2 d-block">Departure Time</label>
+            <div class="d-flex flex-column gap-2">
+              <label class="cursor-pointer small">
+                <input type="radio" name="time_slot" value="all" {% if current_time_slot == 'all' or not current_time_slot %}checked{% endif %} onchange="this.form.submit()">
+                <span class="ms-1">Any Time</span>
+              </label>
+              <label class="cursor-pointer small">
+                <input type="radio" name="time_slot" value="early_morning" {% if current_time_slot == 'early_morning' %}checked{% endif %} onchange="this.form.submit()">
+                <span class="ms-1">Early Morning (Before 6 AM)</span>
+              </label>
+              <label class="cursor-pointer small">
+                <input type="radio" name="time_slot" value="morning" {% if current_time_slot == 'morning' %}checked{% endif %} onchange="this.form.submit()">
+                <span class="ms-1">Morning (6 AM - 12 PM)</span>
+              </label>
+              <label class="cursor-pointer small">
+                <input type="radio" name="time_slot" value="afternoon" {% if current_time_slot == 'afternoon' %}checked{% endif %} onchange="this.form.submit()">
+                <span class="ms-1">Afternoon (12 PM - 6 PM)</span>
+              </label>
+              <label class="cursor-pointer small">
+                <input type="radio" name="time_slot" value="evening" {% if current_time_slot == 'evening' %}checked{% endif %} onchange="this.form.submit()">
+                <span class="ms-1">Evening / Night (After 6 PM)</span>
+              </label>
+            </div>
+          </div>
+
+          <hr class="my-3 text-muted opacity-25">
+
+          <!-- Comfort & Vehicle Features -->
+          <div class="mb-4">
+            <label class="fw-bold small text-muted text-uppercase mb-2 d-block">Coach & Comfort</label>
+            <div class="d-flex flex-column gap-2">
+              <label class="cursor-pointer small">
+                <input type="checkbox" name="ac" value="1" {% if current_ac == '1' %}checked{% endif %} onchange="this.form.submit()">
+                <span class="ms-1"><i class="fa-solid fa-snowflake text-info me-1"></i> AC Only</span>
+              </label>
+              <label class="cursor-pointer small">
+                <input type="checkbox" name="sleeper" value="1" {% if current_sleeper == '1' %}checked{% endif %} onchange="this.form.submit()">
+                <span class="ms-1"><i class="fa-solid fa-bed text-primary me-1"></i> Sleeper / Berth</span>
+              </label>
+            </div>
+          </div>
+
+          {% if available_operators %}
+            <hr class="my-3 text-muted opacity-25">
+            <!-- Operator Filter -->
+            <div class="mb-3">
+              <label class="fw-bold small text-muted text-uppercase mb-2 d-block">Operator</label>
+              <select name="operator" class="form-select form-select-sm" onchange="this.form.submit()">
+                <option value="">All Operators</option>
+                {% for op in available_operators %}
+                  <option value="{{ op }}" {% if current_operator == op %}selected{% endif %}>{{ op }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          {% endif %}
+
+        </form>
+      </div>
+    </aside>
+
+    <!-- Right Results Section -->
+    <main class="col-lg-9">
+      
+      <!-- Top Sorting Bar -->
+      <div class="bg-white border rounded-3 p-3 shadow-sm mb-3 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3">
+        <div class="fw-bold text-muted small">
+          <span class="text-dark fw-bold">{{ results|length }}</span> available travel service{{ results|length|pluralize }} found
+        </div>
+
+        <!-- Sorting Buttons -->
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <span class="small text-muted fw-semibold">Sort by:</span>
+          <div class="btn-group btn-group-sm" role="group">
+            <a href="?origin={{ origin_loc.name }}&destination={{ dest_loc.name }}&date={{ journey_date_str }}&adults={{ adults }}&teens={{ teens }}&children={{ children }}&transport_type={{ transport_type }}&time_slot={{ current_time_slot }}&ac={{ current_ac }}&sleeper={{ current_sleeper }}&operator={{ current_operator }}&sort=cheapest"
+               class="btn btn-outline-secondary {% if current_sort == 'cheapest' or not current_sort %}active fw-bold{% endif %}">
+              Cheapest
+            </a>
+            <a href="?origin={{ origin_loc.name }}&destination={{ dest_loc.name }}&date={{ journey_date_str }}&adults={{ adults }}&teens={{ teens }}&children={{ children }}&transport_type={{ transport_type }}&time_slot={{ current_time_slot }}&ac={{ current_ac }}&sleeper={{ current_sleeper }}&operator={{ current_operator }}&sort=earliest"
+               class="btn btn-outline-secondary {% if current_sort == 'earliest' %}active fw-bold{% endif %}">
+              Earliest
+            </a>
+            <a href="?origin={{ origin_loc.name }}&destination={{ dest_loc.name }}&date={{ journey_date_str }}&adults={{ adults }}&teens={{ teens }}&children={{ children }}&transport_type={{ transport_type }}&time_slot={{ current_time_slot }}&ac={{ current_ac }}&sleeper={{ current_sleeper }}&operator={{ current_operator }}&sort=duration"
+               class="btn btn-outline-secondary {% if current_sort == 'duration' %}active fw-bold{% endif %}">
+              Fastest
+            </a>
+            <a href="?origin={{ origin_loc.name }}&destination={{ dest_loc.name }}&date={{ journey_date_str }}&adults={{ adults }}&teens={{ teens }}&children={{ children }}&transport_type={{ transport_type }}&time_slot={{ current_time_slot }}&ac={{ current_ac }}&sleeper={{ current_sleeper }}&operator={{ current_operator }}&sort=rating"
+               class="btn btn-outline-secondary {% if current_sort == 'rating' %}active fw-bold{% endif %}">
+              Top Rated
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Results Listing Cards -->
+      {% if results %}
+        {% for item in results %}
+          <div class="service-card" id="serviceCard-{{ item.schedule.id }}">
+            <div class="row align-items-center g-3">
+              
+              <!-- Service & Operator Info -->
+              <div class="col-md-4 border-end-md">
+                <div class="d-flex align-items-center gap-2 mb-2">
+                  {% if item.transport.transport_type == 'BUS' %}
+                    <span class="service-badge-bus"><i class="fa-solid fa-bus me-1"></i> BUS</span>
+                  {% else %}
+                    <span class="service-badge-train"><i class="fa-solid fa-train me-1"></i> TRAIN #{{ item.transport.service_number }}</span>
+                  {% endif %}
+                  
+                  <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill">
+                    <i class="fa-solid fa-star text-warning me-1"></i> {{ item.transport.rating }}
+                  </span>
+                </div>
+
+                <h5 class="fw-bold mb-1 text-dark">{{ item.transport.service_name }}</h5>
+                <div class="text-muted small fw-semibold">{{ item.transport.operator }}</div>
+                <div class="text-secondary small mt-1">
+                  <i class="fa-solid fa-couch me-1 text-muted"></i> {{ item.transport.vehicle_type }}
+                </div>
+
+                <!-- Amenities Badges -->
+                <div class="d-flex gap-1 flex-wrap mt-2">
+                  {% if item.transport.has_ac %}
+                    <span class="badge bg-light text-secondary border" title="Air Conditioned"><i class="fa-solid fa-snowflake text-info"></i> AC</span>
+                  {% endif %}
+                  {% if item.transport.is_sleeper %}
+                    <span class="badge bg-light text-secondary border" title="Sleeper Berths"><i class="fa-solid fa-bed text-primary"></i> Sleeper</span>
+                  {% endif %}
+                  <span class="badge bg-light text-secondary border" title="Fast Booking"><i class="fa-solid fa-bolt text-warning"></i> Instant M-Ticket</span>
+                </div>
+              </div>
+
+              <!-- Time & Route Schedule -->
+              <div class="col-md-5">
+                <div class="d-flex align-items-center justify-content-between text-center px-lg-2">
+                  
+                  <!-- Departure -->
+                  <div class="text-start">
+                    <div class="fs-4 fw-extrabold text-dark">{{ item.schedule.departure_time|time:"H:i" }}</div>
+                    <div class="fw-bold small text-secondary">{{ item.route.origin.name }}</div>
+                    <div class="text-muted text-truncate" style="font-size: 0.72rem; max-width: 130px;" title="{{ item.schedule.boarding_point }}">
+                      {{ item.schedule.boarding_point }}
+                    </div>
+                  </div>
+
+                  <!-- Duration & Distance Line -->
+                  <div class="px-2">
+                    <div class="duration-pill mb-1">{{ item.schedule.duration_text }}</div>
+                    <div class="position-relative d-flex align-items-center justify-content-center" style="width: 90px;">
+                      <hr class="w-100 my-0 border-secondary opacity-50">
+                      <i class="fa-solid fa-circle text-primary position-absolute" style="font-size: 6px; left: 0;"></i>
+                      <i class="fa-solid fa-arrow-right text-primary position-absolute bg-white px-1" style="font-size: 10px;"></i>
+                      <i class="fa-solid fa-circle text-primary position-absolute" style="font-size: 6px; right: 0;"></i>
+                    </div>
+                    <div class="text-muted mt-1" style="font-size: 0.7rem;">{{ item.route.distance_km }} km</div>
+                  </div>
+
+                  <!-- Arrival -->
+                  <div class="text-end">
+                    <div class="fs-4 fw-extrabold text-dark">{{ item.schedule.arrival_time|time:"H:i" }}</div>
+                    <div class="fw-bold small text-secondary">{{ item.route.destination.name }}</div>
+                    <div class="text-muted text-truncate" style="font-size: 0.72rem; max-width: 130px;" title="{{ item.schedule.dropping_point }}">
+                      {{ item.schedule.dropping_point }}
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+
+              <!-- Price & Booking CTA -->
+              <div class="col-md-3 text-md-end border-start-md">
+                <div class="mb-2">
+                  <span class="text-muted small">Starting from</span>
+                  <div class="fs-3 fw-extrabold text-primary">₹{{ item.transport.base_fare }}</div>
+                  <span class="text-muted" style="font-size: 0.75rem;">per passenger</span>
+                </div>
+
+                <!-- Seat Availability Status -->
+                <div class="mb-3">
+                  {% if item.available_seats == 0 %}
+                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-1">
+                      <i class="fa-solid fa-ban me-1"></i> Sold Out
+                    </span>
+                  {% elif item.available_seats < total_passengers %}
+                    <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-2 py-1">
+                      <i class="fa-solid fa-triangle-exclamation me-1"></i> Only {{ item.available_seats }} seat{{ item.available_seats|pluralize }} left
+                    </span>
+                  {% elif item.available_seats <= 5 %}
+                    <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-2 py-1">
+                      <i class="fa-regular fa-clock me-1"></i> {{ item.available_seats }} seats left
+                    </span>
+                  {% else %}
+                    <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">
+                      <i class="fa-solid fa-circle-check me-1"></i> {{ item.available_seats }} seats available
+                    </span>
+                  {% endif %}
+                </div>
+
+                <!-- Select Seats CTA Button -->
+                {% if item.has_sufficient_seats %}
+                  <a href="{% url 'transport:seat_selection' item.schedule.id %}?date={{ journey_date_str }}&adults={{ adults }}&teens={{ teens }}&children={{ children }}"
+                     class="btn btn-primary rounded-pill w-100 fw-bold shadow-sm py-2" id="btnSelectSeats-{{ item.schedule.id }}">
+                    Select Seats <i class="fa-solid fa-angle-right ms-1"></i>
+                  </a>
+                {% else %}
+                  <button class="btn btn-secondary rounded-pill w-100 fw-semibold py-2" disabled>
+                    Insufficient Seats
+                  </button>
+                {% endif %}
+              </div>
+
+            </div>
+          </div>
+        {% endfor %}
+
+      {% else %}
+        <!-- No Results Fallback -->
+        <div class="bg-white border rounded-3 p-5 text-center shadow-sm">
+          <div class="p-4 bg-light rounded-circle d-inline-block mb-3 text-muted">
+            <i class="fa-solid fa-bus-simple fs-1"></i>
+          </div>
+          <h4 class="fw-bold mb-2">No Scheduled Services Found</h4>
+          <p class="text-muted max-w-500 mx-auto mb-4">
+            We couldn't find active buses or trains matching your search criteria between
+            <strong>{{ origin_loc.name }}</strong> and <strong>{{ dest_loc.name }}</strong> on {{ journey_date|date:"d M Y" }}.
+          </p>
+          <div class="d-flex justify-content-center gap-2">
+            <a href="{% url 'core:home' %}" class="btn btn-outline-primary rounded-pill px-4 fw-semibold">Try Another Search</a>
+            <a href="{% url 'core:results' %}?origin=Madurai&destination=Chennai&date={{ journey_date_str }}" class="btn btn-primary rounded-pill px-4 fw-semibold">View Madurai → Chennai</a>
+          </div>
+        </div>
+      {% endif %}
+
+    </main>
+
+  </div>
+</div>
+{% endblock %}
