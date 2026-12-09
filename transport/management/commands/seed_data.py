@@ -3,7 +3,6 @@ from datetime import time, date, timedelta
 from decimal import Decimal
 from django.core.management.base import BaseCommand
 from django.contrib.auth.models import User
-from accounts.models import UserProfile
 from transport.models import Location, Route, Transport, Schedule, Seat
 from booking.models import Booking, SeatReservation, Passenger, Payment
 
@@ -14,38 +13,23 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         self.stdout.write(self.style.NOTICE("Starting TRAVELGO Tamil Nadu data seeding..."))
 
-        # 1. Create Default Users (Admin & Traveler)
-        admin_user, created = User.objects.get_or_create(
-            username='admin',
-            defaults={
-                'email': 'admin@travelgo.in',
-                'first_name': 'TravelGo',
-                'last_name': 'Administrator',
-                'is_staff': True,
-                'is_superuser': True,
-            }
-        )
-        if created:
-            admin_user.set_password('admin123')
-            admin_user.save()
-            self.stdout.write(self.style.SUCCESS("Created superuser 'admin' with password 'admin123'"))
-
+        # 1. Create a non-login account for sample bookings
         demo_user, created = User.objects.get_or_create(
             username='traveler',
             defaults={
-                'email': 'mohamedaffan082@gmail.com',
-                'first_name': 'Mohamed',
-                'last_name': 'Affan',
+                'email': 'traveler@example.invalid',
+                'first_name': 'Demo',
+                'last_name': 'Traveler',
             }
         )
         if created:
-            demo_user.set_password('traveler123')
+            demo_user.set_unusable_password()
             demo_user.save()
             profile = demo_user.profile
-            profile.phone_number = '+91 98401 23456'
+            profile.phone_number = ''
             profile.city = 'Chennai'
             profile.save()
-            self.stdout.write(self.style.SUCCESS("Created demo user 'traveler' with password 'traveler123'"))
+            self.stdout.write(self.style.SUCCESS("Created non-login demo traveler account."))
 
         # 2. Seed 30+ Tamil Nadu Locations
         locations_data = [
@@ -696,9 +680,9 @@ class Command(BaseCommand):
                     booking = Booking.objects.create(
                         booking_reference=ref,
                         user=demo_user,
-                        contact_name='Mohamed Affan',
-                        contact_email='mohamedaffan082@gmail.com',
-                        contact_phone='+91 98401 23456',
+                        contact_name='Demo Traveler',
+                        contact_email='traveler@example.invalid',
+                        contact_phone='',
                         transport=t_service,
                         schedule=schedule,
                         journey_date=t_date,

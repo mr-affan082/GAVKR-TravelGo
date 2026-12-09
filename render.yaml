@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: gavkr-travelgo
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --no-input && python manage.py migrate
+    startCommand: gunicorn travelgo.wsgi:application
+    initialDeployHook: python manage.py seed_data
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.11
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEBUG
+        value: "false"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: gavkr-travelgo-db
+          property: connectionString
+
+databases:
+  - name: gavkr-travelgo-db
+    plan: free
+    databaseName: travelgo
+    user: travelgo

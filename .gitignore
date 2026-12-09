@@ -4,6 +4,7 @@
 !.env.example
 dist/
 build/
+staticfiles/
 *.sqlite3
 __pycache__/
 *.pyc
