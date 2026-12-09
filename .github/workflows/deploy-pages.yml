@@ -29,7 +29,7 @@ jobs:
 
       - name: Build static site
         run: |
-          npm install --no-package-lock
+          npm ci
           npx vite build --base=/GAVKR-TravelGo/
 
       - name: Configure GitHub Pages

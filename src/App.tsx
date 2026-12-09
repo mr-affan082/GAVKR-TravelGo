@@ -2,9 +2,9 @@ import './App.css';
 
 export default function App() {
   return (
-    <div className="page-shell">
+    <div className="page-shell" id="top">
       <header className="site-header">
-        <a className="brand" href="#" aria-label="TravelGo home">
+        <a className="brand" href="#top" aria-label="TravelGo home">
           <span className="brand-mark" aria-hidden="true">T</span>
           <span>travel<span className="brand-accent">go</span></span>
         </a>
@@ -92,9 +92,9 @@ export default function App() {
       </main>
 
       <footer className="site-footer">
-        <a className="brand" href="#"><span className="brand-mark" aria-hidden="true">T</span><span>travel<span className="brand-accent">go</span></span></a>
+        <a className="brand" href="#top"><span className="brand-mark" aria-hidden="true">T</span><span>travel<span className="brand-accent">go</span></span></a>
         <span>Explore more. Worry less.</span>
-        <a href="#top" onClick={(event) => { event.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Back to top ↑</a>
+        <a href="#top">Back to top ↑</a>
       </footer>
     </div>
   );
